@@ -62,6 +62,7 @@ func TestParseFlagsLongOptions(t *testing.T) {
 		"-dumpconfig",
 		"-sni", "server.example",
 		"-gencerts", "a,b",
+		"-identity", "id-a,id-b",
 		"-sign", "ca",
 		"-keytype", "ed25519",
 		"-keysize", "4096",
@@ -78,6 +79,9 @@ func TestParseFlagsLongOptions(t *testing.T) {
 	}
 	if got.GenCerts != "a,b" {
 		t.Fatalf("GenCerts = %q, want %q", got.GenCerts, "a,b")
+	}
+	if got.Identity != "id-a,id-b" {
+		t.Fatalf("Identity = %q, want %q", got.Identity, "id-a,id-b")
 	}
 	if got.Sign != "ca" {
 		t.Fatalf("Sign = %q, want %q", got.Sign, "ca")

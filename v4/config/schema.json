@@ -93,6 +93,10 @@
                     "description": "SNI sent on outbound TLS handshakes; the peer certificate must be valid for this name. Defaults to 'example.com', matching the gencerts default server name.",
                     "type": "string",
                     "default": "example.com"
+                },
+                "alpn": {
+                    "description": "ALPN protocol identifier advertised in the TLS handshake. Empty (the default) uses the mux protocol's standard identifier: 'h2' for h2mux, 'h3' for h3mux.",
+                    "type": "string"
                 }
             },
             "required": ["cert", "key", "authcerts"],
@@ -275,6 +279,11 @@
                 "claim": {
                     "description": "Self identity claimed in the handshake.",
                     "type": "string"
+                },
+                "verify": {
+                    "description": "Require a peer's claimed identity to appear as a URI subjectAltName ('tlswrapper:<identity>', percent-encoded) in the certificate it presented. A peer that claims no identity is unaffected and stays unidentified. Requires TLS.",
+                    "type": "boolean",
+                    "default": false
                 },
                 "mux_connect": {
                     "description": "Dial addresses for outbound mux connections.",

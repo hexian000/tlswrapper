@@ -6,6 +6,7 @@ package h2mux
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"sync"
@@ -17,7 +18,26 @@ import (
 
 	mux "github.com/hexian000/tlswrapper/v4/mux"
 	muxpb "github.com/hexian000/tlswrapper/v4/mux/h2mux/proto"
+	"github.com/hexian000/tlswrapper/v4/mux/identity"
 )
+
+// verifyPeerIdentity enforces cfg.VerifyIdentity: a peer that claims a non-empty
+// identity must present a certificate naming it with a "tlswrapper:<identity>"
+// URI SAN. tlsConn is nil in plaintext mode, where a claim that needs verifying
+// fails closed.
+func verifyPeerIdentity(cfg *Config, peerIdentity string, tlsConn *tls.Conn) error {
+	if !cfg.VerifyIdentity {
+		return nil
+	}
+	var peerCerts []*x509.Certificate
+	if tlsConn != nil {
+		peerCerts = tlsConn.ConnectionState().PeerCertificates
+	}
+	if err := identity.VerifyPeer(true, peerIdentity, peerCerts); err != nil {
+		return fmt.Errorf("%w: %v", ErrHandshakeFailed, err)
+	}
+	return nil
+}
 
 // compile-time check that H2Mux implements mux.Dialer.
 var _ mux.Dialer = (*H2Mux)(nil)
@@ -253,8 +273,10 @@ func Client(ctx context.Context, conn net.Conn, cfg *Config) (mux.Session, error
 	}
 
 	tlscfg := cfg.appliedTLSConfig()
+	var tlsConn *tls.Conn
 	if tlscfg != nil {
-		conn = tls.Client(conn, tlscfg)
+		tlsConn = tls.Client(conn, tlscfg)
+		conn = tlsConn
 	}
 	if cfg.WriteTimeout > 0 {
 		conn = &writeTimeoutConn{Conn: conn, timeout: cfg.WriteTimeout}
@@ -326,6 +348,11 @@ func Client(ctx context.Context, conn net.Conn, cfg *Config) (mux.Session, error
 	cleanup := func() {
 		cancel()
 		_ = cc.Close()
+	}
+
+	if err := verifyPeerIdentity(cfg, peerIdentity, tlsConn); err != nil {
+		cleanup()
+		return nil, err
 	}
 
 	sess := newClientSession(
@@ -471,8 +498,10 @@ func Server(ctx context.Context, conn net.Conn, cfg *Config) (mux.Session, error
 	}
 
 	tlscfg := cfg.appliedTLSConfig()
+	var tlsConn *tls.Conn
 	if tlscfg != nil {
-		conn = tls.Server(conn, tlscfg)
+		tlsConn = tls.Server(conn, tlscfg)
+		conn = tlsConn
 	}
 	if cfg.WriteTimeout > 0 {
 		conn = &writeTimeoutConn{Conn: conn, timeout: cfg.WriteTimeout}
@@ -494,6 +523,11 @@ func Server(ctx context.Context, conn net.Conn, cfg *Config) (mux.Session, error
 	select {
 	case sess := <-svc.ready:
 		_ = conn.SetDeadline(time.Time{})
+		if err := verifyPeerIdentity(cfg, sess.PeerIdentity(), tlsConn); err != nil {
+			grpcSrv.Stop()
+			_ = sess.Close()
+			return nil, err
+		}
 		return sess, nil
 	case <-ctx.Done():
 		grpcSrv.Stop()

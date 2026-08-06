@@ -45,6 +45,10 @@ type Config struct {
 	DatagramQueue int
 	// LossyMuxConfig optionally supplies current extension settings for new sessions.
 	LossyMuxConfig func() (enabled bool, queue int)
+	// VerifyIdentity requires a peer that claims a non-empty identity to present
+	// a certificate naming it with a "tlswrapper:<identity>" URI SAN. A claim
+	// that fails verification is rejected.
+	VerifyIdentity bool
 
 	// KeepAlivePeriod is how often to send QUIC keepalive pings.
 	// 0 uses the QUIC default (disabled unless MaxIdleTimeout is set).

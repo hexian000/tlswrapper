@@ -7,6 +7,8 @@ import (
 	"crypto/x509"
 	"os"
 	"testing"
+
+	"github.com/hexian000/tlswrapper/v4/mux/identity"
 )
 
 func TestReadWriteKeyPairRoundTrip(t *testing.T) {
@@ -20,7 +22,7 @@ func TestReadWriteKeyPairRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	certPEM, keyPEM, err := newCertificate(nil, nil, "peer.example.com", pubKey, key)
+	certPEM, keyPEM, err := newCertificate(nil, nil, "peer.example.com", "", pubKey, key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,10 +66,57 @@ func TestGenCertsCreatesSignedCertificates(t *testing.T) {
 	if _, err := leafCert.Verify(x509.VerifyOptions{Roots: pool, DNSName: "leaf.example.com"}); err != nil {
 		t.Fatal(err)
 	}
+	// Without -identity, certificates carry no URI SAN.
+	if len(leafCert.URIs) != 0 {
+		t.Fatalf("leaf-a URIs = %v, want none", leafCert.URIs)
+	}
 	for _, name := range []string{"ca-cert.pem", "ca-key.pem", "leaf-a-cert.pem", "leaf-a-key.pem", "leaf-b-cert.pem", "leaf-b-key.pem"} {
 		if _, err := os.Stat(name); err != nil {
 			t.Fatalf("Stat(%q): %v", name, err)
 		}
+	}
+}
+
+func TestGenCertsWithIdentity(t *testing.T) {
+	dir := t.TempDir()
+	chdirTemp(t, dir)
+	if code := genCerts(&AppFlags{
+		GenCerts:   "peer-a,peer-b",
+		Identity:   "id-a,",
+		ServerName: "example.com",
+		KeyType:    "ed25519",
+	}); code != 0 {
+		t.Fatalf("genCerts = %d, want 0", code)
+	}
+	// peer-a is paired with identity "id-a" and gets a URI SAN naming it.
+	certA, _, err := readKeyPair("peer-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !identity.CertNames(certA, "id-a") {
+		t.Fatalf("peer-a URIs = %v, want tlswrapper:id-a", certA.URIs)
+	}
+	// peer-b is paired with an empty field and gets no URI SAN.
+	certB, _, err := readKeyPair("peer-b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(certB.URIs) != 0 {
+		t.Fatalf("peer-b URIs = %v, want none", certB.URIs)
+	}
+}
+
+func TestGenCertsIdentityCountMismatch(t *testing.T) {
+	dir := t.TempDir()
+	chdirTemp(t, dir)
+	// Two names but one identity: the counts must match, so this fails.
+	if code := genCerts(&AppFlags{
+		GenCerts:   "peer-a,peer-b",
+		Identity:   "only-one",
+		ServerName: "example.com",
+		KeyType:    "ed25519",
+	}); code == 0 {
+		t.Fatal("genCerts with mismatched -identity count = 0, want non-zero")
 	}
 }
 
@@ -102,7 +151,7 @@ func TestReadKeyPairErrors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		certPEM, _, err := newCertificate(nil, nil, "test.example.com", pubKey, key)
+		certPEM, _, err := newCertificate(nil, nil, "test.example.com", "", pubKey, key)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -124,7 +173,7 @@ func TestReadKeyPairErrors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		certPEM, _, err := newCertificate(nil, nil, "test.example.com", pubKey, key)
+		certPEM, _, err := newCertificate(nil, nil, "test.example.com", "", pubKey, key)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -149,7 +198,7 @@ func TestReadKeyPairErrors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		certPEM, _, err := newCertificate(nil, nil, "test.example.com", pubKey, key)
+		certPEM, _, err := newCertificate(nil, nil, "test.example.com", "", pubKey, key)
 		if err != nil {
 			t.Fatal(err)
 		}

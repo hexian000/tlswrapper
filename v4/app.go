@@ -43,6 +43,7 @@ type AppFlags struct {
 	DumpConfig bool
 	ServerName string
 	GenCerts   string
+	Identity   string
 	Sign       string
 	KeyType    string
 	KeySize    int
