@@ -25,6 +25,7 @@ func parseFlags(f *tlswrapper.AppFlags) {
 	flag.BoolVar(&f.DumpConfig, "dumpconfig", false, "dump config file to stdout")
 	flag.StringVar(&f.ServerName, "sni", "example.com", "gencerts: server name")
 	flag.StringVar(&f.GenCerts, "gencerts", "", "comma-separated name list, generate key pairs as <name>-cert.pem, <name>-key.pem")
+	flag.StringVar(&f.Identity, "identity", "", "gencerts: comma-separated identity list paired with -gencerts, emits a tlswrapper:<identity> URI SAN")
 	flag.StringVar(&f.Sign, "sign", "", "gencerts: sign the certificate with <signer>-cert.pem, <signer>-key.pem")
 	flag.StringVar(&f.KeyType, "keytype", "rsa", "gencerts: one of rsa, ecdsa, ed25519")
 	flag.IntVar(&f.KeySize, "keysize", 0, "gencerts: specifies the size of the private key, depending on the key type")

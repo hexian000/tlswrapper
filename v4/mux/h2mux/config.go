@@ -40,6 +40,10 @@ type Config struct {
 	DatagramQueue int
 	// LossyMuxConfig optionally supplies current extension settings for new sessions.
 	LossyMuxConfig func() (enabled bool, queue int)
+	// VerifyIdentity requires a peer that claims a non-empty identity to present
+	// a certificate naming it with a "tlswrapper:<identity>" URI SAN. Effective
+	// only with TLS configured; a claim that fails verification is rejected.
+	VerifyIdentity bool
 
 	// Dialer is used by H2Mux.Dial to establish outbound TCP connections.
 	// The zero value (net.Dialer{}) uses the system default.

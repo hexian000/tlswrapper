@@ -15,7 +15,23 @@ import (
 	"github.com/quic-go/quic-go/qlogwriter"
 
 	"github.com/hexian000/tlswrapper/v4/mux"
+	"github.com/hexian000/tlswrapper/v4/mux/identity"
 )
+
+// verifyPeerIdentity enforces cfg.VerifyIdentity: a peer that claims a non-empty
+// identity must present a certificate naming it with a "tlswrapper:<identity>"
+// URI SAN. The QUIC/TLS handshake is complete once conn is held, so its verified
+// peer certificates are available here.
+func verifyPeerIdentity(cfg *Config, peerID string, conn *quic.Conn) error {
+	if !cfg.VerifyIdentity {
+		return nil
+	}
+	peerCerts := conn.ConnectionState().TLS.PeerCertificates
+	if err := identity.VerifyPeer(true, peerID, peerCerts); err != nil {
+		return fmt.Errorf("%w: %v", ErrHandshakeFailed, err)
+	}
+	return nil
+}
 
 // wireMetricsKey is the context key under which ListenMux's ConnContext stores
 // the per-connection *mux.SessionMetrics consumed by the wire tracer and by
@@ -82,6 +98,10 @@ func clientHandshake(ctx context.Context, conn *quic.Conn, cfg *Config, metrics 
 		_ = conn.CloseWithError(0, "handshake failed")
 		return nil, err
 	}
+	if err := verifyPeerIdentity(cfg, peerID, conn); err != nil {
+		_ = conn.CloseWithError(0, "identity not verified")
+		return nil, err
+	}
 	_ = ctrl.SetDeadline(time.Time{})
 	return newH3Session(conn, ctrl, peerID, peerRejectsOpen, peerLossyMux, true, cfg, metrics), nil
 }
@@ -99,6 +119,10 @@ func serverHandshake(ctx context.Context, conn *quic.Conn, cfg *Config) (mux.Ses
 	peerID, peerRejectsOpen, peerLossyMux, err := doServerHandshake(ctrl, cfg.LocalID, cfg.RejectInbound, cfg.LossyMux)
 	if err != nil {
 		_ = conn.CloseWithError(0, "handshake failed")
+		return nil, err
+	}
+	if err := verifyPeerIdentity(cfg, peerID, conn); err != nil {
+		_ = conn.CloseWithError(0, "identity not verified")
 		return nil, err
 	}
 	_ = ctrl.SetDeadline(time.Time{})

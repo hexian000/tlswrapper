@@ -91,6 +91,9 @@ type TCP struct {
 type Identity struct {
 	// Identity string sent to the peer during the mux handshake
 	Claim string `json:"claim,omitempty"`
+	// Require a peer that claims an identity to present a certificate naming it
+	// with a "tlswrapper:<identity>" URI SAN. Requires TLS.
+	Verify bool `json:"verify,omitempty"`
 	// Additional outbound mux dial targets besides the top-level MuxConnect
 	MuxConnect []string `json:"mux_connect,omitempty"`
 	// Local listen addresses keyed by the remote identity they should use

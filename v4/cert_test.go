@@ -91,7 +91,7 @@ func TestNewCertificate(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		certPEM, keyPEM, err := newCertificate(nil, nil, "test.example.com", pubKey, key)
+		certPEM, keyPEM, err := newCertificate(nil, nil, "test.example.com", "", pubKey, key)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -129,7 +129,7 @@ func TestNewCertificate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		caCertPEM, _, err := newCertificate(nil, nil, "ca.example.com", caPubKey, caKey)
+		caCertPEM, _, err := newCertificate(nil, nil, "ca.example.com", "", caPubKey, caKey)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -153,7 +153,7 @@ func TestNewCertificate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		certPEM, keyPEM, err := newCertificate(caCert, caKey, "leaf.example.com", leafPubKey, leafKey)
+		certPEM, keyPEM, err := newCertificate(caCert, caKey, "leaf.example.com", "", leafPubKey, leafKey)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -194,7 +194,7 @@ func TestParsePEM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	certPEM, keyPEM, err := newCertificate(nil, nil, "parse.example.com", pubKey, key)
+	certPEM, keyPEM, err := newCertificate(nil, nil, "parse.example.com", "", pubKey, key)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -222,6 +222,24 @@ func TestValidate(t *testing.T) {
 			t.Fatalf("unexpected error for h3mux with TLS: %v", err)
 		}
 	})
+
+	t.Run("verify-without-tls-fails", func(t *testing.T) {
+		c := Default
+		c.Identity.Verify = true
+		// TLS is nil — must be rejected
+		if err := c.Validate(); err == nil {
+			t.Fatal("expected error: identity.verify without TLS should be rejected")
+		}
+	})
+
+	t.Run("verify-with-tls-passes", func(t *testing.T) {
+		c := Default
+		c.Identity.Verify = true
+		c.TLS = &TLS{} // non-nil pointer is all Validate checks
+		if err := c.Validate(); err != nil {
+			t.Fatalf("unexpected error for identity.verify with TLS: %v", err)
+		}
+	})
 }
 
 func TestLoad(t *testing.T) {
@@ -316,6 +334,28 @@ func TestLoad(t *testing.T) {
 		}
 		if len(cfg.TLS.AuthCerts) != 1 {
 			t.Fatalf("len(AuthCerts) = %d, want 1", len(cfg.TLS.AuthCerts))
+		}
+	})
+
+	t.Run("identity-verify-with-tls", func(t *testing.T) {
+		data, _ := json.Marshal(map[string]any{
+			"type": Type,
+			"identity": map[string]any{
+				"claim":  "self",
+				"verify": true,
+			},
+			"tls": map[string]any{
+				"cert":      utilsTestCertPEM,
+				"key":       utilsTestKeyPEM,
+				"authcerts": []string{utilsTestCertPEM},
+			},
+		})
+		cfg, err := Load(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !cfg.Identity.Verify {
+			t.Fatal("Identity.Verify = false, want true")
 		}
 	})
 

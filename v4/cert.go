@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -22,12 +23,15 @@ import (
 	"github.com/hexian000/gosnippets/formats"
 	"github.com/hexian000/gosnippets/routines"
 	"github.com/hexian000/gosnippets/slog"
+	"github.com/hexian000/tlswrapper/v4/mux/identity"
 )
 
 type keyGenerator func() (pubKey any, key any, err error)
 
 // newCertificate returns a leaf pair, or a self-signed CA when parent is nil.
-func newCertificate(parent *x509.Certificate, signKey any, sni string, pubKey any, key any) (certPEM []byte, keyPEM []byte, err error) {
+// A non-empty identity is carried as a "tlswrapper:<identity>" URI SAN, which
+// identity.verify checks for; an empty identity adds no URI SAN.
+func newCertificate(parent *x509.Certificate, signKey any, sni, id string, pubKey any, key any) (certPEM []byte, keyPEM []byte, err error) {
 	rawKey, err := x509.MarshalPKCS8PrivateKey(key)
 	if err != nil {
 		err = fmt.Errorf("PKCS8 private key: %s", formats.Error(err))
@@ -62,6 +66,9 @@ func newCertificate(parent *x509.Certificate, signKey any, sni string, pubKey an
 			x509.ExtKeyUsageServerAuth,
 			x509.ExtKeyUsageClientAuth,
 		},
+	}
+	if id != "" {
+		tmpl.URIs = []*url.URL{identity.URI(id)}
 	}
 	if parent == nil {
 		// parent == nil means the generated certificate becomes its own signer.
@@ -202,15 +209,31 @@ func genCerts(f *AppFlags) int {
 			return 1
 		}
 	}
+	names := strings.Split(f.GenCerts, ",")
+	// A non-empty -identity list is paired positionally with -gencerts; each
+	// entry becomes the certificate's URI SAN (an empty field adds none).
+	// Omitting -identity leaves every certificate without an identity SAN.
+	var identities []string
+	if f.Identity != "" {
+		identities = strings.Split(f.Identity, ",")
+		if len(identities) != len(names) {
+			slog.Fatalf("gencerts: -identity has %d entries, want %d to match -gencerts", len(identities), len(names))
+			return 1
+		}
+	}
 	g := routines.NewGroup()
-	for _, name := range strings.Split(f.GenCerts, ",") {
+	for i, name := range names {
 		name := name
+		id := ""
+		if identities != nil {
+			id = identities[i]
+		}
 		if err := g.Go(func() {
 			pubKey, key, err := keygen()
 			if err != nil {
 				panic(fmt.Sprintf("generate key: %s", formats.Error(err)))
 			}
-			certPEM, keyPEM, err := newCertificate(parent, signKey, f.ServerName, pubKey, key)
+			certPEM, keyPEM, err := newCertificate(parent, signKey, f.ServerName, id, pubKey, key)
 			if err != nil {
 				panic(fmt.Sprintf("gencerts %q: %s", name, formats.Error(err)))
 			}
