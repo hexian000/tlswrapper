@@ -235,6 +235,7 @@ func TestSetLogger(t *testing.T) {
 		{name: "default-empty", log: ""},
 		{name: "stdout", log: "stdout"},
 		{name: "stderr", log: "stderr"},
+		{name: "terminal", log: "terminal"},
 		{name: "discard", log: "discard"},
 		{name: "syslog", log: "syslog"},
 		{name: "unknown", log: "somewhere", wantErr: true},
