@@ -11,9 +11,9 @@
             "const": "application/x-tlswrapper-config; version=4"
         },
         "log": {
-            "description": "Log output destination: 'stdout' (default), 'stderr', 'syslog', or 'discard'.",
+            "description": "Log output destination: 'stdout' (default), 'stderr', 'terminal' (stderr with ANSI colors), 'syslog', or 'discard'.",
             "type": "string",
-            "enum": ["stdout", "stderr", "syslog", "discard"],
+            "enum": ["stdout", "stderr", "terminal", "syslog", "discard"],
             "default": "stdout"
         },
         "no_redial": {

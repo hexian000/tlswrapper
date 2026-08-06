@@ -24,6 +24,8 @@ func (cfg *File) SetLogger(l *slog.Logger) error {
 		l.SetOutput(slog.OutputDiscard)
 	case "stderr":
 		l.SetOutput(slog.OutputWriter, os.Stderr)
+	case "terminal":
+		l.SetOutput(slog.OutputTerminal, os.Stderr)
 	case "syslog":
 		l.SetOutput(slog.OutputSyslog, "tlswrapper")
 	default:
