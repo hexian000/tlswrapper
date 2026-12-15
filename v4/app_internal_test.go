@@ -140,7 +140,7 @@ func startAppMainProcess(t *testing.T) (*exec.Cmd, string, *bytes.Buffer) {
 		if err != nil {
 			return false
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		return resp.StatusCode == http.StatusOK
 	})
 	return cmd, apiAddr, &output
@@ -168,7 +168,7 @@ func TestAppMainReloadOnSIGHUP(t *testing.T) {
 		if err != nil {
 			return false
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		return resp.StatusCode == http.StatusOK
 	})
 	if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {

@@ -47,6 +47,6 @@ func (w *quicLogWriter) Write(p []byte) (int, error) {
 	if len(msg) == 0 {
 		return len(p), nil
 	}
-	slog.Println(0, slog.LevelWarning, nil, msg)
+	_ = slog.Println(0, slog.LevelWarning, nil, msg)
 	return len(p), nil
 }

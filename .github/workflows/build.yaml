@@ -11,13 +11,14 @@ jobs:
       working-directory: ./v4
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - name: Setup Go 1.21.x
-        uses: actions/setup-go@v4
+      - name: Setup Go 1.26.x
+        uses: actions/setup-go@v6
         with:
           # Semantic version range syntax or exact version of Go
-          go-version: '1.21.x'
+          go-version: '1.26.x'
+          cache-dependency-path: v4/go.sum
 
       - name: Install dependencies
         run: |

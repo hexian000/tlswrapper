@@ -132,11 +132,11 @@ func (w *logWrapper) Write(p []byte) (n int, err error) {
 	const calldepth = 2
 	raw := strings.TrimSuffix(string(p), "\n")
 	if msg := strings.TrimPrefix(raw, "[ERR] "); len(msg) != len(raw) {
-		w.Println(calldepth, slog.LevelError, nil, msg)
+		_ = w.Println(calldepth, slog.LevelError, nil, msg)
 	} else if msg := strings.TrimPrefix(raw, "[WARN] "); len(msg) != len(raw) {
-		w.Println(calldepth, slog.LevelWarning, nil, msg)
+		_ = w.Println(calldepth, slog.LevelWarning, nil, msg)
 	} else {
-		w.Println(calldepth, slog.LevelError, nil, string(p))
+		_ = w.Println(calldepth, slog.LevelError, nil, string(p))
 	}
 	return len(p), nil
 }

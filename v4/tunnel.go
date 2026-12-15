@@ -338,7 +338,6 @@ func (t *tunnel) watchIdleSession(ss mux.Session) {
 		if !idle {
 			select {
 			case <-idleCh:
-				idle = true
 			case <-closeCh:
 				return
 			case <-groupCloseCh:

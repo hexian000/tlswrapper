@@ -26,75 +26,75 @@ func (g *grpcLogger) Info(args ...any) {
 	if !slog.CheckLevel(slog.LevelInfo) {
 		return
 	}
-	slog.Println(grpcLogDepth, slog.LevelInfo, nil, args...)
+	_ = slog.Println(grpcLogDepth, slog.LevelInfo, nil, args...)
 }
 
 func (g *grpcLogger) Infoln(args ...any) {
 	if !slog.CheckLevel(slog.LevelInfo) {
 		return
 	}
-	slog.Println(grpcLogDepth, slog.LevelInfo, nil, args...)
+	_ = slog.Println(grpcLogDepth, slog.LevelInfo, nil, args...)
 }
 
 func (g *grpcLogger) Infof(format string, args ...any) {
 	if !slog.CheckLevel(slog.LevelInfo) {
 		return
 	}
-	slog.Printf(grpcLogDepth, slog.LevelInfo, nil, format, args...)
+	_ = slog.Printf(grpcLogDepth, slog.LevelInfo, nil, format, args...)
 }
 
 func (g *grpcLogger) Warning(args ...any) {
 	if !slog.CheckLevel(slog.LevelWarning) {
 		return
 	}
-	slog.Println(grpcLogDepth, slog.LevelWarning, nil, args...)
+	_ = slog.Println(grpcLogDepth, slog.LevelWarning, nil, args...)
 }
 
 func (g *grpcLogger) Warningln(args ...any) {
 	if !slog.CheckLevel(slog.LevelWarning) {
 		return
 	}
-	slog.Println(grpcLogDepth, slog.LevelWarning, nil, args...)
+	_ = slog.Println(grpcLogDepth, slog.LevelWarning, nil, args...)
 }
 
 func (g *grpcLogger) Warningf(format string, args ...any) {
 	if !slog.CheckLevel(slog.LevelWarning) {
 		return
 	}
-	slog.Printf(grpcLogDepth, slog.LevelWarning, nil, format, args...)
+	_ = slog.Printf(grpcLogDepth, slog.LevelWarning, nil, format, args...)
 }
 
 func (g *grpcLogger) Error(args ...any) {
 	if !slog.CheckLevel(slog.LevelError) {
 		return
 	}
-	slog.Println(grpcLogDepth, slog.LevelError, nil, args...)
+	_ = slog.Println(grpcLogDepth, slog.LevelError, nil, args...)
 }
 
 func (g *grpcLogger) Errorln(args ...any) {
 	if !slog.CheckLevel(slog.LevelError) {
 		return
 	}
-	slog.Println(grpcLogDepth, slog.LevelError, nil, args...)
+	_ = slog.Println(grpcLogDepth, slog.LevelError, nil, args...)
 }
 
 func (g *grpcLogger) Errorf(format string, args ...any) {
 	if !slog.CheckLevel(slog.LevelError) {
 		return
 	}
-	slog.Printf(grpcLogDepth, slog.LevelError, nil, format, args...)
+	_ = slog.Printf(grpcLogDepth, slog.LevelError, nil, format, args...)
 }
 
 func (g *grpcLogger) Fatal(args ...any) {
-	slog.Println(grpcLogDepth, slog.LevelFatal, nil, args...)
+	_ = slog.Println(grpcLogDepth, slog.LevelFatal, nil, args...)
 }
 
 func (g *grpcLogger) Fatalln(args ...any) {
-	slog.Println(grpcLogDepth, slog.LevelFatal, nil, args...)
+	_ = slog.Println(grpcLogDepth, slog.LevelFatal, nil, args...)
 }
 
 func (g *grpcLogger) Fatalf(format string, args ...any) {
-	slog.Printf(grpcLogDepth, slog.LevelFatal, nil, format, args...)
+	_ = slog.Printf(grpcLogDepth, slog.LevelFatal, nil, format, args...)
 }
 
 // V reports whether grpc verbosity level l is enabled.
@@ -117,25 +117,25 @@ func (g *grpcLogger) InfoDepth(depth int, args ...any) {
 	if !slog.CheckLevel(slog.LevelInfo) {
 		return
 	}
-	slog.Println(depth+grpcLogDepth, slog.LevelInfo, nil, args...)
+	_ = slog.Println(depth+grpcLogDepth, slog.LevelInfo, nil, args...)
 }
 
 func (g *grpcLogger) WarningDepth(depth int, args ...any) {
 	if !slog.CheckLevel(slog.LevelWarning) {
 		return
 	}
-	slog.Println(depth+grpcLogDepth, slog.LevelWarning, nil, args...)
+	_ = slog.Println(depth+grpcLogDepth, slog.LevelWarning, nil, args...)
 }
 
 func (g *grpcLogger) ErrorDepth(depth int, args ...any) {
 	if !slog.CheckLevel(slog.LevelError) {
 		return
 	}
-	slog.Println(depth+grpcLogDepth, slog.LevelError, nil, args...)
+	_ = slog.Println(depth+grpcLogDepth, slog.LevelError, nil, args...)
 }
 
 func (g *grpcLogger) FatalDepth(depth int, args ...any) {
-	slog.Println(depth+grpcLogDepth, slog.LevelFatal, nil, args...)
+	_ = slog.Println(depth+grpcLogDepth, slog.LevelFatal, nil, args...)
 }
 
 // Ensure grpcLogger satisfies grpclog.LoggerV2 at compile time.

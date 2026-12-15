@@ -69,17 +69,18 @@ func (f *AppFlags) Validate() error {
 
 func dumpConfig(f *AppFlags) int {
 	var cfg *config.File
-	if f.Config == "" {
+	switch f.Config {
+	case "":
 		def := config.Default
 		cfg = &def
-	} else if f.Config == "-" {
+	case "-":
 		var err error
 		cfg, err = config.LoadReader(os.Stdin)
 		if err != nil {
 			slog.Fatal("dumpconfig: ", formats.Error(err))
 			return 1
 		}
-	} else {
+	default:
 		var err error
 		cfg, err = config.LoadFile(f.Config)
 		if err != nil {

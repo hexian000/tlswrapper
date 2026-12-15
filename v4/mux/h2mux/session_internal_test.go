@@ -36,7 +36,7 @@ func (c *closeRecordConn) SetWriteDeadline(time.Time) error { return nil }
 func TestDeliverStreamAbandonedRequest(t *testing.T) {
 	ctrl := &mockControlStream{recvErr: io.EOF}
 	ss := newServerSession(ctrl, nil, nil, nil, "peer", false, nil, nil, nil)
-	defer ss.Close()
+	defer func() { _ = ss.Close() }()
 
 	conn := &closeRecordConn{}
 	// No pending entry registered for "42": simulates an Open() that already
@@ -158,7 +158,7 @@ func TestServerSessionOpenDeliverConcurrent(t *testing.T) {
 		t.Fatalf("double close detected: %d", d)
 	}
 
-	ss.Close()
+	_ = ss.Close()
 	close(ctrl.done) // unblock recvControlLoop so its goroutine exits
 }
 
@@ -185,7 +185,7 @@ func TestClientSessionNilAddrs(t *testing.T) {
 		nil, // idleNotify
 		nil,
 	)
-	defer ss.Close()
+	defer func() { _ = ss.Close() }()
 
 	if got := ss.LocalAddr().String(); got != "local" {
 		t.Fatalf("LocalAddr().String() = %q, want %q", got, "local")
@@ -211,7 +211,7 @@ func TestServerSessionNilAddrs(t *testing.T) {
 		nil, // idleNotify
 		nil,
 	)
-	defer ss.Close()
+	defer func() { _ = ss.Close() }()
 
 	if got := ss.LocalAddr().String(); got != "local" {
 		t.Fatalf("LocalAddr().String() = %q, want %q", got, "local")

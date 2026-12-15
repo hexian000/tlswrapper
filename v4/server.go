@@ -148,10 +148,10 @@ func maxStreams(cfg *config.File) int {
 	return cfg.Mux.MaxStreams
 }
 
-// findSession returns the outbound tunnel whose active session has the given
-// peer identity. An empty peerIdentity returns the top-level mainTunnel.
-// When no session is active, it falls back to the tunnel that last reached
-// this identity so OpenStream can dial on demand.
+// findSession returns a live tunnel with the given peer identity, preferring
+// configured outbound tunnels before accepted sessions. An empty peerIdentity
+// returns the top-level mainTunnel. If no matching session is active, it falls
+// back to the outbound tunnel that last reached this identity for demand dial.
 func (s *Server) findSession(peerIdentity string) *tunnel {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -165,6 +165,11 @@ func (s *Server) findSession(peerIdentity string) *tunnel {
 		}
 		if fallback == nil && t.lastIdentityValue() == peerIdentity {
 			fallback = t
+		}
+	}
+	for _, t := range s.acceptedTunnels {
+		if sess := t.getSession(); sess != nil && sess.PeerIdentity() == peerIdentity {
+			return t
 		}
 	}
 	return fallback
@@ -300,7 +305,7 @@ func (s *Server) Stats() (stats ServerStats) {
 	s.datagramMu.Lock()
 	for ss, m := range s.activeDatagrams {
 		d := m.DatagramStats()
-		stats.DatagramStats.Add(d)
+		stats.Add(d)
 		id := ss.PeerIdentity()
 		v := identityDatagrams[id]
 		v.Add(d)
@@ -312,7 +317,7 @@ func (s *Server) Stats() (stats ServerStats) {
 		}
 	}
 	for id, d := range s.closedDatagrams {
-		stats.DatagramStats.Add(d)
+		stats.Add(d)
 		if id != "" {
 			v := identityDatagrams[id]
 			v.Add(d)
@@ -1088,7 +1093,7 @@ func (s *Server) Shutdown() error {
 	s.f.Close()
 	slog.Info("waiting for unfinished connections")
 	waitDone := make(chan struct{})
-	go func() { s.g.Wait(); close(waitDone) }()
+	go func() { _ = s.g.Wait(); close(waitDone) }()
 	select {
 	case <-waitDone:
 	case <-time.After(shutdownWaitTimeout):

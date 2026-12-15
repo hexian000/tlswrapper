@@ -58,7 +58,7 @@ func (c *quicConn) CloseWrite() error {
 // Close fully terminates the stream: it closes the send direction and stops
 // receiving (matching net.TCPConn.Close semantics), then fires onClose once.
 func (c *quicConn) Close() error {
-	c.Stream.CancelRead(0)
+	c.CancelRead(0)
 	err := c.Stream.Close()
 	if c.closeOnce.CompareAndSwap(false, true) {
 		if c.onClose != nil {

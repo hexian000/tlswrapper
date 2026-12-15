@@ -170,7 +170,7 @@ func TestTunnelRedialSuccessAndFinalizeSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer l.Close()
+	defer func() { _ = l.Close() }()
 	serverCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	remoteCh := make(chan mux.Session, 1)
