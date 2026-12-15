@@ -65,7 +65,10 @@ func lossymuxEcho(t *testing.T, host string) string {
 			if err != nil {
 				return
 			}
-			go func() { defer c.Close(); _, _ = io.Copy(c, c) }()
+			go func() {
+				defer func() { _ = c.Close() }()
+				_, _ = io.Copy(c, c)
+			}()
 		}
 	}()
 	go func() {
@@ -325,7 +328,7 @@ func TestLossyMuxListenerDisabledAndBindFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer occupied.Close()
+	defer func() { _ = occupied.Close() }()
 	cfg, _ := s.getConfig()
 	next, err := cfg.Clone()
 	if err != nil {
@@ -353,14 +356,14 @@ func TestLossyMuxListenerDisabledAndBindFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer occupied2.Close()
+	defer func() { _ = occupied2.Close() }()
 	cfg2.Listen = l.Addr().String()
 	_ = l.Close()
 	s2, err := NewServer(&cfg2)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s2.Shutdown()
+	defer func() { _ = s2.Shutdown() }()
 	if err := s2.Start(); err == nil {
 		t.Fatal("startup accepted unavailable UDP port")
 	}
@@ -369,7 +372,7 @@ func TestLossyMuxListenerDisabledAndBindFailure(t *testing.T) {
 func TestLossyMuxUnknownFlowsAndIDExhaustion(t *testing.T) {
 	cli, srv := newMuxSessionPair(t, &h2mux.Config{LossyMux: true}, &h2mux.Config{LossyMux: true})
 	s := newTestServer(t, nil)
-	defer s.Shutdown()
+	defer func() { _ = s.Shutdown() }()
 	s.udp.attach(srv)
 	d := cli.(mux.DatagramSession).Datagrams()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -488,7 +491,7 @@ func TestLossyMuxReloadNegotiatesNewSessions(t *testing.T) {
 func TestLossyMuxIdleActivityAndCounters(t *testing.T) {
 	_, ss := newMuxSessionPair(t, &h2mux.Config{LossyMux: true}, &h2mux.Config{LossyMux: true})
 	s := newTestServer(t, map[string]any{"mux": map[string]any{"idle_timeout": 10}})
-	defer s.Shutdown()
+	defer func() { _ = s.Shutdown() }()
 	tn := newTunnel("", s)
 	tn.ss = ss
 	tn.stale = true

@@ -64,7 +64,10 @@ func TestMuxServerDuplicateControl(t *testing.T) {
 	_ = sess.Close()
 	close(first.recv)
 	select {
-	case <-done:
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("first Control = %v, want nil", err)
+		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("first Control did not return after session close")
 	}

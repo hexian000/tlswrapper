@@ -21,7 +21,7 @@ import (
 func ioClose(c io.Closer) {
 	if err := c.Close(); err != nil {
 		msg := fmt.Sprintf("close: %s", formats.Error(err))
-		slog.Println(2, slog.LevelWarning, nil, msg)
+		_ = slog.Println(2, slog.LevelWarning, nil, msg)
 	}
 }
 

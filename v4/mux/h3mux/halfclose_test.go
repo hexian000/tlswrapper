@@ -36,13 +36,13 @@ func TestH3StreamHalfClose(t *testing.T) {
 	if err != nil {
 		t.Fatal("cli.Open:", err)
 	}
-	defer cliConn.Close()
+	defer func() { _ = cliConn.Close() }()
 	res := <-srvCh
 	if res.err != nil {
 		t.Fatal("srv.Accept:", res.err)
 	}
 	srvConn := res.conn
-	defer srvConn.Close()
+	defer func() { _ = srvConn.Close() }()
 
 	// Client sends request data, then half-closes its write side.
 	transferAndVerify(t, cliConn, srvConn, []byte("request"))

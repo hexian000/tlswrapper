@@ -102,7 +102,10 @@ func TestDatagramBlockedSenderIsBounded(t *testing.T) {
 	d.Close()
 	close(release)
 	select {
-	case <-done:
+	case err := <-done:
+		if !errors.Is(err, ErrSessionClosed) {
+			t.Fatalf("SendLoop = %v, want ErrSessionClosed", err)
+		}
 	case <-time.After(time.Second):
 		t.Fatal("sender leaked")
 	}
@@ -131,7 +134,9 @@ func TestDatagramSenderShedsOversize(t *testing.T) {
 		t.Fatal("oversized datagram stalled sender")
 	}
 	d.Close()
-	<-done
+	if err := <-done; !errors.Is(err, ErrSessionClosed) {
+		t.Fatalf("SendLoop = %v, want ErrSessionClosed", err)
+	}
 	if m.DatagramsSent.Load() != 1 || m.DatagramsDropped.Load() != 1 {
 		t.Fatalf("metrics: %+v", m.DatagramStats())
 	}

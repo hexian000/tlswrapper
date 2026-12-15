@@ -11,6 +11,4 @@ var (
 
 	// ErrHandshakeFailed is returned by NewSession when the mux protocol handshake fails.
 	ErrHandshakeFailed = errors.New("mux: handshake failed")
-
-	errUnexpectedMessage = errors.New("mux: unexpected control message")
 )

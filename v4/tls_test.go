@@ -62,7 +62,7 @@ func TestTLS(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		b := make([]byte, 256)
 		n, _ := conn.Read(b)
 		_, _ = conn.Write(b[:n])
@@ -72,7 +72,7 @@ func TestTLS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer clientConn.Close()
+	defer func() { _ = clientConn.Close() }()
 
 	if _, err = clientConn.Write([]byte("Hello TLS")); err != nil {
 		t.Fatal(err)

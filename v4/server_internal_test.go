@@ -205,7 +205,7 @@ func TestServerStartWithAPIListener(t *testing.T) {
 		if err != nil {
 			return false
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		return resp.StatusCode == http.StatusOK
 	})
 }
@@ -257,7 +257,7 @@ func TestLocalHandlerServe(t *testing.T) {
 		if remote == nil {
 			t.Fatal("expected remote stream")
 		}
-		defer remote.Close()
+		defer func() { _ = remote.Close() }()
 		transferAndVerify(t, peer, remote, []byte("client to remote"))
 		transferAndVerify(t, remote, peer, []byte("remote to client"))
 		_ = peer.Close()
@@ -387,7 +387,7 @@ func TestServerReloadConfigPartialFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer taken.Close()
+	defer func() { _ = taken.Close() }()
 	busyAddr := taken.Addr().String()
 
 	// Reload a config where one peer's listen address is unavailable.
@@ -543,7 +543,7 @@ func TestServerAcceptInboundStreams(t *testing.T) {
 	if err != nil {
 		t.Fatal("srv.Open:", err)
 	}
-	defer srvConn.Close()
+	defer func() { _ = srvConn.Close() }()
 
 	transferAndVerify(t, srvConn, srvConn, []byte("via-inbound"))
 

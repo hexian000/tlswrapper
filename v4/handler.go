@@ -19,7 +19,6 @@ type Handler interface {
 
 // LocalHandler forwards accepted local connections over a matching mux session.
 type LocalHandler struct {
-	l  net.Listener
 	s  *Server
 	id string
 }

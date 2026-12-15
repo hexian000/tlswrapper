@@ -197,13 +197,13 @@ func TestSessionClientOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal("cli.Open:", err)
 	}
-	defer cliConn.Close()
+	defer func() { _ = cliConn.Close() }()
 
 	res := <-acceptCh
 	if res.err != nil {
 		t.Fatal("srv.Accept:", res.err)
 	}
-	defer res.conn.Close()
+	defer func() { _ = res.conn.Close() }()
 
 	transferAndVerify(t, cliConn, res.conn, []byte("hello from client"))
 	transferAndVerify(t, res.conn, cliConn, []byte("reply from server"))
@@ -228,13 +228,13 @@ func TestSessionServerOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal("srv.Open:", err)
 	}
-	defer srvConn.Close()
+	defer func() { _ = srvConn.Close() }()
 
 	res := <-acceptCh
 	if res.err != nil {
 		t.Fatal("cli.Accept:", res.err)
 	}
-	defer res.conn.Close()
+	defer func() { _ = res.conn.Close() }()
 
 	transferAndVerify(t, srvConn, res.conn, []byte("server-to-client"))
 	transferAndVerify(t, res.conn, srvConn, []byte("client-to-server"))
@@ -550,13 +550,13 @@ func TestH3InboundSessionImplicitHandshake(t *testing.T) {
 	if err != nil {
 		t.Fatal("cli.Open:", err)
 	}
-	defer cliConn.Close()
+	defer func() { _ = cliConn.Close() }()
 
 	ar := <-acceptCh
 	if ar.err != nil {
 		t.Fatal("srv.Accept:", ar.err)
 	}
-	defer ar.conn.Close()
+	defer func() { _ = ar.conn.Close() }()
 	transferAndVerify(t, cliConn, ar.conn, []byte("implicit handshake works"))
 
 	srv := <-srvSessCh
@@ -579,12 +579,12 @@ func TestH3InboundSessionImplicitHandshake(t *testing.T) {
 	if err != nil {
 		t.Fatal("srv.Open:", err)
 	}
-	defer srvConn.Close()
+	defer func() { _ = srvConn.Close() }()
 	cliConn2 := <-cliAcceptCh
 	if cliConn2 == nil {
 		t.Fatal("cli.Accept returned nil")
 	}
-	defer cliConn2.Close()
+	defer func() { _ = cliConn2.Close() }()
 	transferAndVerify(t, srvConn, cliConn2, []byte("server opened stream"))
 
 	// Post-handshake: accessors forward to the underlying session.
@@ -858,13 +858,13 @@ func TestH3StreamLocalRemoteAddr(t *testing.T) {
 	if err != nil {
 		t.Fatal("cli.Open:", err)
 	}
-	defer cliConn.Close()
+	defer func() { _ = cliConn.Close() }()
 
 	srvConn := <-acceptCh
 	if srvConn == nil {
 		t.Fatal("srv.Accept returned nil")
 	}
-	defer srvConn.Close()
+	defer func() { _ = srvConn.Close() }()
 
 	if cliConn.LocalAddr() == nil {
 		t.Error("cliConn.LocalAddr() = nil")

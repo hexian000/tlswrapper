@@ -28,12 +28,12 @@ func TestLossyMuxNegotiationAndDatagrams(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				peer, err := srv.Accept()
 				if err != nil {
 					t.Fatal(err)
 				}
-				defer peer.Close()
+				defer func() { _ = peer.Close() }()
 				transferAndVerify(t, conn, peer, []byte("legacy TCP"))
 				return
 			}
@@ -83,7 +83,7 @@ func TestLossyMuxRequiresNativeDatagramSupport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer l.Close()
+	defer func() { _ = l.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	type result struct {
@@ -104,7 +104,7 @@ func TestLossyMuxRequiresNativeDatagramSupport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer cli.Close()
+	defer func() { _ = cli.Close() }()
 	var srv mux.Session
 	select {
 	case res := <-ready:
@@ -115,7 +115,7 @@ func TestLossyMuxRequiresNativeDatagramSupport(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
-	defer srv.Close()
+	defer func() { _ = srv.Close() }()
 	if cli.(mux.DatagramSession).Datagrams() != nil || srv.(mux.DatagramSession).Datagrams() != nil {
 		t.Fatal("activated without QUIC DATAGRAM support")
 	}
@@ -123,11 +123,11 @@ func TestLossyMuxRequiresNativeDatagramSupport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	peer, err := srv.Accept()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer peer.Close()
+	defer func() { _ = peer.Close() }()
 	transferAndVerify(t, conn, peer, []byte("TCP survives unsupported optional transport"))
 }

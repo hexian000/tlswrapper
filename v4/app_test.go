@@ -63,7 +63,7 @@ func startEchoServer(t *testing.T) string {
 				return
 			}
 			go func() {
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				_, _ = io.Copy(conn, conn)
 			}()
 		}
@@ -144,7 +144,7 @@ func TestForwardBidirectional(t *testing.T) {
 	if err != nil {
 		t.Fatal("dial:", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	want := []byte("hello bidirectional forwarding")
 	if _, err := conn.Write(want); err != nil {
@@ -214,7 +214,7 @@ func TestForwardIdentityListenMuxConnect(t *testing.T) {
 	if err != nil {
 		t.Fatal("dial:", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	want := []byte("hello identity listen mux connect")
 	if _, err := conn.Write(want); err != nil {
@@ -375,7 +375,7 @@ func TestForwardH3MuxBidirectional(t *testing.T) {
 	if err != nil {
 		t.Fatal("dial:", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	want := []byte("hello h3mux bidirectional forwarding")
 	if _, err := conn.Write(want); err != nil {

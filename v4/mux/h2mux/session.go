@@ -197,10 +197,10 @@ func newClientSession(
 		streamCtx:       streamCtx,
 		streamCtxCancel: streamCtxCancel,
 	}
-	ss.session.onOpenRequest = ss.dialStreamForServer
+	ss.onOpenRequest = ss.dialStreamForServer
 	go func() {
-		defer ss.Close()
-		ss.session.recvControlLoop()
+		defer func() { _ = ss.Close() }()
+		ss.recvControlLoop()
 	}()
 	return ss
 }
@@ -292,8 +292,8 @@ func newServerSession(
 		},
 	}
 	go func() {
-		defer ss.Close()
-		ss.session.recvControlLoop()
+		defer func() { _ = ss.Close() }()
+		ss.recvControlLoop()
 	}()
 	return ss
 }

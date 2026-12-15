@@ -40,12 +40,12 @@ func TestLossyMuxNegotiationAndDatagrams(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				defer stream.Close()
+				defer func() { _ = stream.Close() }()
 				peer, err := srv.Accept()
 				if err != nil {
 					t.Fatal(err)
 				}
-				defer peer.Close()
+				defer func() { _ = peer.Close() }()
 				transferAndVerify(t, stream, peer, []byte("legacy TCP"))
 				return
 			}
@@ -103,12 +103,12 @@ func TestLossyMuxCongestionDoesNotBlockTCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	peer, err := srv.Accept()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer peer.Close()
+	defer func() { _ = peer.Close() }()
 	transferAndVerify(t, conn, peer, []byte("TCP still works"))
 	if cli.Stats().DatagramsDropped.Load()+srv.Stats().DatagramsDropped.Load() == 0 {
 		t.Fatal("congestion did not shed packets")
