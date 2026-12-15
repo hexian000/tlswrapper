@@ -3,7 +3,7 @@ module github.com/hexian000/tlswrapper/v4
 go 1.26.0
 
 require (
-	github.com/hexian000/gosnippets v0.0.0-20260626151934-8ab56de3d7b5
+	github.com/hexian000/gosnippets v0.0.0-20261215100946-bd521cc257d6
 	github.com/prometheus/client_golang v1.25.0
 	github.com/quic-go/quic-go v0.66.0
 	google.golang.org/grpc v1.86.0
