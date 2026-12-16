@@ -4,6 +4,7 @@
 package tlswrapper
 
 import (
+	"bytes"
 	"crypto/x509"
 	"testing"
 )
@@ -129,7 +130,7 @@ func TestNewCertificate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		caCertPEM, _, err := newCertificate(nil, nil, "ca.example.com", "", caPubKey, caKey)
+		caCertPEM, _, err := newCertificate(nil, nil, "test.example.com", "", caPubKey, caKey)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -153,7 +154,7 @@ func TestNewCertificate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		certPEM, keyPEM, err := newCertificate(caCert, caKey, "leaf.example.com", "", leafPubKey, leafKey)
+		certPEM, keyPEM, err := newCertificate(caCert, caKey, "test.example.com", "", leafPubKey, leafKey)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -167,8 +168,18 @@ func TestNewCertificate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if leafCert.Subject.CommonName != "leaf.example.com" {
-			t.Fatalf("CommonName = %q, want %q", leafCert.Subject.CommonName, "leaf.example.com")
+		if leafCert.Subject.CommonName != "test.example.com" {
+			t.Fatalf("CommonName = %q, want %q", leafCert.Subject.CommonName, "test.example.com")
+		}
+		// Reusing the hostname must not make the leaf appear self-issued.
+		if bytes.Equal(leafCert.RawSubject, caCert.RawSubject) {
+			t.Fatal("CA and leaf have identical subjects")
+		}
+		if !bytes.Equal(leafCert.RawIssuer, caCert.RawSubject) {
+			t.Fatal("leaf issuer does not match CA subject")
+		}
+		if len(leafCert.AuthorityKeyId) == 0 || !bytes.Equal(leafCert.AuthorityKeyId, caCert.SubjectKeyId) {
+			t.Fatal("leaf authority key identifier does not match CA subject key identifier")
 		}
 		// Leaf cert should not be a CA.
 		if leafCert.IsCA {
@@ -178,7 +189,7 @@ func TestNewCertificate(t *testing.T) {
 		// Verify that the leaf is signed by the CA.
 		pool := x509.NewCertPool()
 		pool.AddCert(caCert)
-		opts := x509.VerifyOptions{Roots: pool, DNSName: "leaf.example.com"}
+		opts := x509.VerifyOptions{Roots: pool, DNSName: "test.example.com"}
 		if _, err := leafCert.Verify(opts); err != nil {
 			t.Fatal("leaf cert does not verify against CA:", err)
 		}

@@ -11,6 +11,7 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/asn1"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -56,10 +57,15 @@ func newCertificate(parent *x509.Certificate, signKey any, sni, id string, pubKe
 		NotBefore:    now,
 		NotAfter:     now.AddDate(0, 0, 3652), // 10 years
 		SerialNumber: serial,
-		// The subject carries only the common name (the SNI); organization,
-		// locality and similar attributes are left empty.
+		// Distinguish subjects even when certificates share the same SNI.
 		Subject: pkix.Name{
 			CommonName: sni,
+			ExtraNames: []pkix.AttributeTypeAndValue{
+				{
+					Type:  asn1.ObjectIdentifier{2, 5, 4, 46}, // dnQualifier
+					Value: strings.ToUpper(serial.Text(16)),
+				},
+			},
 		},
 		DNSNames: []string{sni},
 		ExtKeyUsage: []x509.ExtKeyUsage{
