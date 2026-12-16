@@ -6,6 +6,7 @@ package config
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -334,6 +335,34 @@ func TestLoad(t *testing.T) {
 		}
 		if len(cfg.TLS.AuthCerts) != 1 {
 			t.Fatalf("len(AuthCerts) = %d, want 1", len(cfg.TLS.AuthCerts))
+		}
+	})
+
+	t.Run("tls-system-trust", func(t *testing.T) {
+		for _, field := range []string{"", `,"system_trust":false`, `,"system_trust":true`} {
+			data := []byte(fmt.Sprintf(`{"type":%q,"tls":{"cert":%q,"key":%q%s}}`, Type, utilsTestCertPEM, utilsTestKeyPEM, field))
+			cfg, err := Load(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := strings.Contains(field, "true")
+			if cfg.TLS.SystemTrust != want {
+				t.Fatalf("SystemTrust = %v, want %v", cfg.TLS.SystemTrust, want)
+			}
+			dump, err := cfg.Dump()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(dump), `"authcerts": null`) {
+				t.Fatal("dump contains null authcerts instead of omitting the optional field")
+			}
+			clone, err := Load(dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if clone.TLS.SystemTrust != want {
+				t.Fatalf("SystemTrust after round trip = %v, want %v", clone.TLS.SystemTrust, want)
+			}
 		}
 	})
 

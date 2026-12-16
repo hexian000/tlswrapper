@@ -118,6 +118,22 @@ func TestNewCertificate(t *testing.T) {
 		if !cert.IsCA {
 			t.Fatal("self-signed cert should have IsCA=true")
 		}
+		wantUsage := x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign | x509.KeyUsageCRLSign
+		if cert.KeyUsage != wantUsage {
+			t.Fatalf("KeyUsage = %v, want %v", cert.KeyUsage, wantUsage)
+		}
+		if err := cert.CheckSignatureFrom(cert); err != nil {
+			t.Fatal("self-signed certificate cannot act as a CA:", err)
+		}
+		criticalUsage := false
+		for _, ext := range cert.Extensions {
+			if ext.Id.String() == "2.5.29.15" {
+				criticalUsage = ext.Critical
+			}
+		}
+		if !criticalUsage {
+			t.Fatal("CA key usage extension is not critical")
+		}
 	})
 
 	t.Run("signed-by-parent", func(t *testing.T) {
@@ -184,6 +200,9 @@ func TestNewCertificate(t *testing.T) {
 		// Leaf cert should not be a CA.
 		if leafCert.IsCA {
 			t.Fatal("leaf cert should not be a CA")
+		}
+		if leafCert.KeyUsage != 0 {
+			t.Fatalf("leaf KeyUsage = %v, want unrestricted", leafCert.KeyUsage)
 		}
 
 		// Verify that the leaf is signed by the CA.

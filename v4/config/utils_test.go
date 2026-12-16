@@ -5,6 +5,16 @@ package config
 
 import (
 	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -144,6 +154,117 @@ func TestNewTLSConfigValid(t *testing.T) {
 	}
 }
 
+func TestNewTLSConfigSystemTrust(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("uses Unix system root environment overrides")
+	}
+	mode := os.Getenv("TLSWRAPPER_TEST_SYSTEM_TRUST")
+	if mode == "" {
+		// System roots are cached by crypto/x509, so each case needs a new process.
+		dir := t.TempDir()
+		bundle := filepath.Join(dir, "system.pem")
+		if err := os.WriteFile(bundle, []byte(utilsTestCertPEM), 0600); err != nil {
+			t.Fatal(err)
+		}
+		for _, mode := range []string{"enabled", "system-only", "disabled", "unavailable", "disabled-unavailable", "empty-bundle", "missing-bundle", "malformed-bundle", "invalid-authcert"} {
+			t.Run(mode, func(t *testing.T) {
+				certFile := bundle
+				if strings.Contains(mode, "unavailable") {
+					certFile = dir // Reading a directory as a PEM bundle fails.
+				}
+				if strings.HasSuffix(mode, "-bundle") {
+					certFile = filepath.Join(dir, mode)
+					if mode != "missing-bundle" {
+						var data []byte
+						if mode == "malformed-bundle" {
+							data = []byte("not a certificate")
+						}
+						if err := os.WriteFile(certFile, data, 0600); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestNewTLSConfigSystemTrust$")
+				cmd.Env = append(os.Environ(),
+					"TLSWRAPPER_TEST_SYSTEM_TRUST="+mode,
+					"SSL_CERT_FILE="+certFile,
+					"SSL_CERT_DIR="+filepath.Join(dir, "missing"))
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("system trust subprocess: %v\n%s", err, out)
+				}
+			})
+		}
+		return
+	}
+
+	pub, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "custom.example.com"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageDigitalSignature,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, pub, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	custom, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	block, _ := pem.Decode([]byte(utilsTestCertPEM))
+	system, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := &File{TLS: &TLS{
+		Certificate: utilsTestCertPEM,
+		PrivateKey:  utilsTestKeyPEM,
+		AuthCerts:   []string{string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))},
+		SystemTrust: !strings.HasPrefix(mode, "disabled"),
+	}}
+	if mode == "system-only" {
+		cfg.TLS.AuthCerts = nil
+	}
+	if mode == "invalid-authcert" {
+		cfg.TLS.AuthCerts = []string{"not a certificate"}
+	}
+	tlsCfg, err := cfg.NewTLSConfig()
+	if mode == "unavailable" || strings.HasSuffix(mode, "-bundle") || mode == "invalid-authcert" {
+		want := "unable to load system trust:"
+		if mode == "invalid-authcert" {
+			want = "unable to parse authorized certificate"
+		}
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("NewTLSConfig error = %v, want %q", err, want)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pool := range []*x509.CertPool{tlsCfg.RootCAs, tlsCfg.ClientCAs} {
+		for _, tc := range []struct {
+			cert *x509.Certificate
+			want bool
+		}{
+			{system, cfg.TLS.SystemTrust},
+			{custom, mode != "system-only"},
+		} {
+			_, err := tc.cert.Verify(x509.VerifyOptions{Roots: pool, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageAny}})
+			if (err == nil) != tc.want {
+				t.Fatalf("trust for %q = %v, want %v (error: %v)", tc.cert.Subject.CommonName, err == nil, tc.want, err)
+			}
+		}
+	}
+}
+
 func TestServerNameAccessor(t *testing.T) {
 	// Plaintext mode: no SNI.
 	if got := (&File{}).ServerName(); got != "" {
@@ -188,7 +309,7 @@ func TestNewTLSConfigInvalidCert(t *testing.T) {
 
 func TestNewX509CertPool(t *testing.T) {
 	t.Run("nil-input", func(t *testing.T) {
-		pool, err := newX509CertPool(nil)
+		pool, err := newX509CertPool(nil, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -198,7 +319,7 @@ func TestNewX509CertPool(t *testing.T) {
 	})
 
 	t.Run("valid-cert", func(t *testing.T) {
-		pool, err := newX509CertPool([]string{utilsTestCertPEM})
+		pool, err := newX509CertPool([]string{utilsTestCertPEM}, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -208,14 +329,14 @@ func TestNewX509CertPool(t *testing.T) {
 	})
 
 	t.Run("invalid-pem", func(t *testing.T) {
-		_, err := newX509CertPool([]string{"not a pem certificate"})
+		_, err := newX509CertPool([]string{"not a pem certificate"}, false)
 		if err == nil {
 			t.Fatal("expected error for invalid PEM")
 		}
 	})
 
 	t.Run("multiple-certs", func(t *testing.T) {
-		pool, err := newX509CertPool([]string{utilsTestCertPEM, utilsTestCertPEM})
+		pool, err := newX509CertPool([]string{utilsTestCertPEM, utilsTestCertPEM}, false)
 		if err != nil {
 			t.Fatal(err)
 		}

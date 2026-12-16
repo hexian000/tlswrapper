@@ -25,7 +25,9 @@ type TLS struct {
 	// PEM private key (inline PEM or "@path" to read from file at startup)
 	PrivateKey string `json:"key"`
 	// Authorized peer certificates (inline PEM or "@path" entries)
-	AuthCerts []string `json:"authcerts"`
+	AuthCerts []string `json:"authcerts,omitempty"`
+	// Include system roots in addition to AuthCerts. Disabled by default.
+	SystemTrust bool `json:"system_trust,omitempty"`
 	// SNI sent on outbound TLS handshakes; the peer certificate must be valid
 	// for this name. Empty defaults to "example.com", matching the gencerts
 	// default server name.

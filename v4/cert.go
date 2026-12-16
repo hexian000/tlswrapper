@@ -81,6 +81,8 @@ func newCertificate(parent *x509.Certificate, signKey any, sni, id string, pubKe
 		parent = &tmpl
 		tmpl.BasicConstraintsValid = true
 		tmpl.IsCA = true
+		// Self-signed certificates also serve directly as TLS peers.
+		tmpl.KeyUsage = x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign | x509.KeyUsageCRLSign
 		signKey = key
 	}
 	rawCert, err := x509.CreateCertificate(rand.Reader, &tmpl, parent, pubKey, signKey)

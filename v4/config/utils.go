@@ -34,8 +34,18 @@ func (cfg *File) SetLogger(l *slog.Logger) error {
 	return nil
 }
 
-func newX509CertPool(authCerts []string) (*x509.CertPool, error) {
+func newX509CertPool(authCerts []string, systemTrust bool) (*x509.CertPool, error) {
 	certPool := x509.NewCertPool()
+	if systemTrust {
+		systemPool, err := x509.SystemCertPool()
+		if err != nil {
+			return nil, fmt.Errorf("unable to load system trust: %w", err)
+		}
+		if systemPool.Equal(certPool) {
+			return nil, fmt.Errorf("unable to load system trust: no system certificates found")
+		}
+		certPool = systemPool
+	}
 	for i, cert := range authCerts {
 		if !certPool.AppendCertsFromPEM([]byte(cert)) {
 			return nil, fmt.Errorf("unable to parse authorized certificate #%d", i)
@@ -89,7 +99,7 @@ func (c *File) NewTLSConfig() (*tls.Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("unable to parse certificate: %s", formats.Error(err))
 	}
-	certPool, err := newX509CertPool(c.TLS.AuthCerts)
+	certPool, err := newX509CertPool(c.TLS.AuthCerts, c.TLS.SystemTrust)
 	if err != nil {
 		return nil, err
 	}

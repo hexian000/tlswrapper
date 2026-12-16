@@ -149,7 +149,9 @@ Trust is configured through `authcerts`. Each entry can be either:
 - A specific peer certificate, for direct certificate pinning.
 - A signing certificate, to trust any peer certificate issued by that signer.
 
-The TLS handshake and certificate verification are delegated to Go's [crypto/tls](https://pkg.go.dev/crypto/tls) implementation. A connection is accepted only if the remote certificate chain validates against the local `authcerts` pool.
+Set `"system_trust": true` inside `tls` to also trust the operating system's roots, using the same option as multiplexd. It defaults to `false`. With it enabled, `authcerts` may be omitted or empty. On Unix, Go's system root loader honors `SSL_CERT_FILE` and `SSL_CERT_DIR`.
+
+The TLS handshake and certificate verification are delegated to Go's [crypto/tls](https://pkg.go.dev/crypto/tls) implementation. Both inbound and outbound peers must present a certificate that validates against the configured trust pool. Outbound verification also checks the configured server name. Enabling system trust does not replace the local certificate/key or the checks required by `identity.verify`. Failure to load system roots is reported as a TLS configuration error.
 
 If the `tls` section is omitted, tlswrapper runs in plaintext mode and does not provide certificate-based peer authentication. Use that mode only on links you already trust.
 
@@ -178,6 +180,8 @@ When `-sni` is omitted it defaults to `example.com`; override it for real deploy
 `-keytype` accepts `rsa` (default), `ecdsa`, or `ed25519`. `-keysize` sets the key size (RSA: bits, ECDSA: 224/256/384/521); `0` selects a safe default for the chosen type.
 
 Adding `ca-cert.pem` to `"authcerts"` allows peer certificates signed by that CA.
+
+Generated self-signed certificates include critical `keyUsage` for digital signatures, certificate signing, and CRL signing, so they can serve as both CAs and TLS peers. Certificates issued with `-sign` omit `keyUsage` and retain the client/server extended key usages. Existing certificate files must be regenerated to receive these extensions.
 
 ### Creating Config Files
 

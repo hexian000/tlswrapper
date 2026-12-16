@@ -70,7 +70,7 @@
             ]
         },
         "tls": {
-            "description": "TLS configuration. All three of cert, key, and authcerts must be set together, or all must be absent (plaintext mode).",
+            "description": "TLS configuration. Requires a certificate and private key. Trust peers through authcerts, system_trust, or both. Omit the TLS section for plaintext mode.",
             "type": "object",
             "properties": {
                 "cert": {
@@ -82,12 +82,16 @@
                     "type": "string"
                 },
                 "authcerts": {
-                    "description": "Authorized peer certificates. Each entry is a '@path' reference or an inline PEM string.",
+                    "description": "Authorized peer certificates, in addition to system roots when system_trust is enabled. Each entry is a '@path' reference or an inline PEM string.",
                     "type": "array",
                     "items": {
                         "type": "string"
-                    },
-                    "minItems": 1
+                    }
+                },
+                "system_trust": {
+                    "description": "Include system trust roots in addition to authcerts. Server hostname verification remains enabled.",
+                    "type": "boolean",
+                    "default": false
                 },
                 "sni": {
                     "description": "SNI sent on outbound TLS handshakes; the peer certificate must be valid for this name. Defaults to 'example.com', matching the gencerts default server name.",
@@ -99,7 +103,7 @@
                     "type": "string"
                 }
             },
-            "required": ["cert", "key", "authcerts"],
+            "required": ["cert", "key"],
             "additionalProperties": false
         },
         "mux": {
