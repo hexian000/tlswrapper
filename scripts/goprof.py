@@ -90,7 +90,7 @@ func goprofTLSMaterial(t *testing.T, sni string) ([]byte, []byte) {
     if err != nil {
         t.Fatal(err)
     }
-    certPEM, keyPEM, err := newCertificate(nil, nil, sni, pubKey, key)
+    certPEM, keyPEM, err := newCertificate(nil, nil, sni, "", pubKey, key)
     if err != nil {
         t.Fatal(err)
     }
